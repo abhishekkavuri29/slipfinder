@@ -73,7 +73,11 @@ def render_results(results) -> str:
             rows.append(f'<div class="hint"><span class="hint__icon">{I_BULB}</span>'
                         f'<div><b>Hint</b><p>{escape(r.hint)}</p></div></div>')
 
-    if all(r.ok for r in results):
+    unfinished = any(r.ok and ("more than one answer" in r.hint or "more answers" in r.hint) for r in results[-1:])
+    if all(r.ok for r in results) and unfinished:
+        summary = (f'<div class="summary summary--bad">{I_INFO}Every step so far is correct, '
+                   f'but you\'re not done yet: there\'s another answer to find.</div>')
+    elif all(r.ok for r in results):
         summary = f'<div class="summary summary--ok">{I_CIRCLE_CHECK}Every step is correct. Nice work.</div>'
     elif any(r.ok is False for r in results):
         bad = next(i for i, r in enumerate(results, start=1) if r.ok is False)

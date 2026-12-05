@@ -35,7 +35,7 @@ def test_page_loads_with_default_example():
     ("Sign mistake", "Check your signs"),
     ("Parentheses", "Check the parentheses"),
     ("Inequality", "flip"),
-    ("Two answers", "more than one answer"),
+    ("Two answers", "another answer to find"),
     ("All correct", "Every step is correct"),
 ])
 def test_each_example_pill(name, expect):
@@ -122,3 +122,12 @@ def test_editing_clears_the_selected_example():
     assert not at.exception
     assert at.button_group(key="example").value is None
     assert "Every step is correct" in results_html(at)
+
+
+def test_partial_answer_is_not_called_finished():
+    at = run()
+    at.button_group(key="example").set_value("Two answers")
+    at.run()
+    html = results_html(at)
+    assert "Every step is correct. Nice work." not in html
+    assert "another answer to find" in html
