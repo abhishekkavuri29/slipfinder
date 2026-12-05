@@ -148,6 +148,13 @@ def load_example():
         st.session_state.work = EXAMPLES[choice]
 
 
+def on_edit():
+    """Once the student edits the text, it's no longer the selected example."""
+    choice = st.session_state.get("example")
+    if choice and st.session_state.work != EXAMPLES[choice]:
+        st.session_state.example = None
+
+
 html("""
 <span class="anchor" id="try"></span>
 <section class="sc-section">
@@ -166,6 +173,7 @@ with left:
         st.text_area(
             "Your work",
             key="work",
+            on_change=on_edit,
             height=210,
             help="Type 2x for 2 times x, x^2 for x squared, sqrt(x) for a square root, "
                  "and two answers as: x = 2 or x = 3",

@@ -13,6 +13,7 @@ allow-list (digits, single letters, + - * / ^ ( ) = < > and a few math
 function names) before SymPy reads it.
 """
 
+import math
 import re
 import string
 from dataclasses import dataclass, field
@@ -40,7 +41,9 @@ INEQ_HINT = "Pick a number from your answer and try it in the line above. Does i
 KIND_CHANGE_HINT = "This line switched between an equation (=) and an inequality (<, >). Keep the same kind of sign."
 EXTRANEOUS_HINT = ("At least one of these answers doesn't work in the original problem. "
                    "Plug each one into the first line to check.")
-MISSING_EQUALS_HINT = "This line is missing its = sign. Write both sides of the equation."
+MISSING_EQUALS_HINT = "This line has no = sign, so it was skipped. Side work is fine; keep going."
+PLUS_MINUS_HINT = ("This step lost an answer. Taking a square root gives TWO answers (use ±), "
+                   "and every factor of a product can be zero.")
 GENERAL_HINT = ("This line isn't equal to the one before it. "
                 "Whatever you do to one side, do the same to the other side.")
 UNREADABLE_HINT = "I couldn't read this line. Check how it's written."
@@ -99,12 +102,14 @@ GLOBALS = {"Integer": sp.Integer, "Float": sp.Float, "Rational": sp.Rational,
 ALLOWED_CHARS = re.compile(r"^[0-9A-Za-z\s+\-*/^().=<>,±]*$")
 # Two-letter English words that would otherwise be read as two variables multiplied.
 SHORT_WORDS = {"so", "is", "it", "of", "to", "in", "on", "if", "as", "at", "by", "we", "be", "do", "no", "my"}
-FILLER_WORDS =r"^(so|therefore|thus|hence|then|answer|ans|solve|solution|check)\b\s*:?\s*"
+FILLER_WORDS = (r"^(step\s*\d+\s*[:.)]?|\d+\s*[.)](?=\s)|final answer|answer|ans|solve(\s+for\s+[a-z])?|"
+                r"solution|check|so|therefore|thus|hence|then|=>|->|→|⇒)\s*:?\s*")
+SPACES = {"\u00a0": " ", "\u2009": " ", "\u202f": " ", "\u2007": " ", "\u200b": "", "\ufeff": ""}
+VULGAR = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4"}
 SUPERSCRIPTS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
 UNICODE = {
-    "−": "-", "–": "-", "—": "-", "×": "*", "⋅": "*", "∙": "*", "·": "*", "÷": "/",
+    "−": "-", "–": "-", "—": "-", "×": "*", "⋅": "*", "∙": "*", "·": "*",
     "≤": "<=", "≥": ">=", "≈": "=", "**": "^", "+/-": "±", "+-": "±",
-    "½": "(1/2)", "⅓": "(1/3)", "⅔": "(2/3)", "¼": "(1/4)", "¾": "(3/4)",
     "[": "(", "]": ")", "{": "(", "}": ")", "✓": "", "✔": "", "∴": "",
 }
 EMPTY_WORDS = r"(no( real)? solutions?|none|∅|\(\s*\))"
@@ -113,7 +118,27 @@ ALL_WORDS = r"(all real numbers|all reals|infinitely many solutions|every number
 
 def normalize(raw: str) -> str:
     """Turn the many ways students type math into one standard form."""
-    t = raw.strip()
+    t = raw
+    for old, new in SPACES.items():
+        t = t.replace(old, new)
+    t = t.strip()
+    # Leading labels like "1)", "Step 2:", "Solve for x:", "=>", "Answer:" (repeat: "Step 1: so x = 3")
+    for _ in range(3):
+        t = re.sub(FILLER_WORDS, "", t, flags=re.IGNORECASE).strip()
+    # Side comments in parentheses at the end: "2x = 6 (subtract 5)"
+    t = re.sub(r"\s+\((?=[^()]*[A-Za-z]{3,})(?![^()]*\b(?:sqrt|abs|log|ln|sin|cos|tan)\b)[^()]*\)\s*$", "", t)
+    # Mixed numbers: "2 1/2" -> (2+1/2), "4½" -> (4+1/2), then lone "½" -> (1/2)
+    t = re.sub(r"(?<![\d./^])(\d+)\s+(\d+)\s*/\s*(\d+)(?![\d.])", r"(\1+\2/\3)", t)
+    t = re.sub(r"(\d)\s*([½⅓⅔¼¾])", lambda m: f"({m.group(1)}+{VULGAR[m.group(2)]})", t)
+    for old, new in VULGAR.items():
+        t = t.replace(old, f"({new})")
+    # "a ÷ b" means (a)/(b), even when a or b is a fraction like 3/4
+    operand = r"(\(?[\d.]+\s*/\s*[\d.]+\)?|\([^()]*\)|[\d.]+|[A-Za-z])"
+    for _ in range(3):
+        t = re.sub(operand + r"\s*÷\s*" + operand, r"(\1)/(\2)", t)
+    t = t.replace("÷", "/")
+    # Capital X is the same variable as x
+    t = re.sub(r"(?<![A-Za-z])X(?![A-Za-z])", "x", t)
     for old, new in UNICODE.items():
         t = t.replace(old, new)
     # Superscript powers: x² -> x^2
@@ -123,8 +148,6 @@ def normalize(raw: str) -> str:
     t = re.sub(r"√\s*([0-9.]+|[A-Za-z])", r"sqrt(\1)", t)
     # Absolute value bars: |x - 3| -> abs(x - 3)
     t = re.sub(r"\|([^|]+)\|", r"abs(\1)", t)
-    # Leading words like "so", "Answer:", "Solve:"
-    t = re.sub(FILLER_WORDS, "", t, flags=re.IGNORECASE)
     # Thousands separators: 1,000 -> 1000
     t = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", t)
     # Trailing periods and "..." (as in 0.333...)
@@ -143,21 +166,56 @@ def _check_safe(text: str):
     if re.search(r"\.(?!\d)", text):  # dots only inside numbers like 1.5 or .5
         raise Unreadable(UNREADABLE_HINT)
     for word in re.findall(r"[A-Za-z]+", text):
-        if (len(word) >= 3 and word not in FUNCTIONS) or word.lower() in SHORT_WORDS:
+        if word in FUNCTIONS or word in ("or", "and"):
+            continue
+        looks_like_word = len(word) >= 3 and re.search(r"[aeiouAEIOU]", word)
+        if looks_like_word or word.lower() in SHORT_WORDS:
             raise Unreadable(WORDS_HINT)
     if any(len(d) > 15 for d in re.findall(r"\d+", text)):
         raise Unreadable(TOO_BIG_HINT)
 
 
+MAX_DIGITS = 5000  # a number with more digits than this would make SymPy crawl
+
+
+def _approx(node):
+    """Rough float value of a number-only expression, or None. Raises OverflowError if huge."""
+    if node.is_Number:
+        return float(node)
+    if not node.is_number or not node.args:
+        return None
+    vals = [_approx(a) for a in node.args]
+    if any(v is None for v in vals):
+        return None
+    if isinstance(node, sp.Add):
+        return sum(vals)
+    if isinstance(node, sp.Mul):
+        out = 1.0
+        for v in vals:
+            out *= v
+        return out
+    if isinstance(node, sp.Pow):
+        b, e = vals
+        if b != 0 and abs(e) * math.log10(max(abs(b), 1e-300)) > MAX_DIGITS:
+            raise OverflowError
+        try:
+            return float(b ** e) if b >= 0 or float(e).is_integer() else None
+        except (OverflowError, ZeroDivisionError):
+            raise OverflowError
+    return None
+
+
 def _too_big(expr) -> bool:
     """Catch things like 9^9^9 BEFORE SymPy tries to compute them (it would freeze)."""
-    for node in sp.preorder_traversal(expr):
-        if isinstance(node, sp.Pow):
-            base, exp = node.args
-            if any(isinstance(n, sp.Pow) for n in sp.preorder_traversal(exp)) and exp.is_number:
-                return True
-            if exp.is_Number and abs(exp) > 200 and base.is_number:
-                return True
+    try:
+        for node in sp.preorder_traversal(expr):
+            if isinstance(node, sp.Pow) and node.args[1].is_number:
+                b, e = _approx(node.args[0]), _approx(node.args[1])
+                if e is not None and b is not None and b != 0 and \
+                        abs(e) * math.log10(max(abs(b), 1e-300)) > MAX_DIGITS:
+                    return True
+    except OverflowError:
+        return True
     return False
 
 
@@ -265,6 +323,46 @@ def solution_set(line: Line, sym):
     return sp.Intersection(*sets) if line.mode == "and" else sp.Union(*sets)
 
 
+def _values(s):
+    """Numeric values of a finite set, or None if it isn't a finite set of numbers."""
+    if not isinstance(s, sp.FiniteSet):
+        return None
+    try:
+        return [complex(sp.N(v, 30)) for v in s]
+    except (TypeError, ValueError):
+        return None
+
+
+def _close(a: complex, b: complex) -> bool:
+    return abs(a - b) <= 1e-9 * max(1.0, abs(a), abs(b))
+
+
+def same_set(a, b) -> bool:
+    if a == b:
+        return True
+    va, vb = _values(a), _values(b)
+    if va is None or vb is None:
+        try:
+            return bool(sp.simplify(sp.Complement(a, b)) == sp.S.EmptySet and
+                        sp.simplify(sp.Complement(b, a)) == sp.S.EmptySet)
+        except Exception:
+            return False
+    return all(any(_close(x, y) for y in vb) for x in va) and all(any(_close(y, x) for x in va) for y in vb)
+
+
+def subset(a, b) -> bool:
+    """a is inside b (by value for finite sets)."""
+    if a == sp.S.EmptySet:
+        return True
+    va, vb = _values(a), _values(b)
+    if va is not None and vb is not None:
+        return all(any(_close(x, y) for y in vb) for x in va)
+    try:
+        return bool(a.is_subset(b))
+    except Exception:
+        return False
+
+
 def is_true(line: Line) -> bool:
     """For lines with no letters, like '2(3) + 5 = 11'."""
     results = []
@@ -292,12 +390,15 @@ def _decimals(text: str) -> int:
     return max((len(d) for d in found), default=-1)
 
 
-def _rounded_match(answers, truth, places: int) -> bool:
-    """True if every typed decimal answer is a correctly rounded true answer."""
-    if places < 0 or not isinstance(answers, sp.FiniteSet) or not isinstance(truth, sp.FiniteSet):
-        return False
+def _rounded_match(answers, truth, places: int):
+    """(every typed decimal answer is a correctly rounded true answer, all true answers covered)."""
+    va, vt = _values(answers), _values(truth)
+    if places < 0 or va is None or vt is None:
+        return False, False
     tol = 0.5 * 10 ** -places + 1e-9
-    return all(any(abs(float(a) - float(t)) <= tol for t in truth) for a in answers)
+    ok = all(any(abs(a - t) <= tol for t in vt) for a in va)
+    complete = all(any(abs(a - t) <= tol for a in va) for t in vt)
+    return ok, complete
 
 
 def _scaled_copy(a: Line, b: Line) -> bool:
@@ -327,7 +428,7 @@ def compare(a: Line, b: Line) -> str:
         if a.symbols != b.symbols and b.kind != "set":
             raise CannotCheck(SYSTEM_HINT)
         sym = main_symbol(a, b)
-        if solution_set(a, sym) == solution_set(b, sym):
+        if same_set(solution_set(a, sym), solution_set(b, sym)) or _scaled_copy(a, b):
             return "same"
         raise CannotCheck(SYSTEM_HINT)
 
@@ -338,15 +439,39 @@ def compare(a: Line, b: Line) -> str:
         if _scaled_copy(a, b):
             return "same"
         raise
-    if sa == sb or (not sa.is_finite_set and not sb.is_finite_set and _scaled_copy(a, b)):
+    if same_set(sa, sb) or (not sa.is_finite_set and not sb.is_finite_set and _scaled_copy(a, b)):
         return "same"
-    if is_answer(b) and _rounded_match(sb, sa, _decimals(b.norm)):
-        return "rounded"
-    if sb != sp.S.EmptySet and sb.is_subset(sa) and sa.is_finite_set:
+    if is_answer(b):
+        ok, complete = _rounded_match(sb, sa, _decimals(b.norm))
+        if ok:
+            return "rounded" if complete else "rounded-partial"
+    if sb != sp.S.EmptySet and subset(sb, sa) and sa.is_finite_set:
+        # Writing one answer (or one factor) is fine; dropping a ± when taking a root is not.
+        if not is_answer(b) and _has_even_power(a) and not _has_even_power(b):
+            return "lost-root"
         return "partial"
-    if sa.is_subset(sb) and sb.is_finite_set and sb != sp.S.EmptySet:
+    if subset(sa, sb) and sb.is_finite_set and sb != sp.S.EmptySet and _can_add_answers(a):
         return "extra"
     return "different"
+
+
+def _has_even_power(line: Line) -> bool:
+    return any(isinstance(n, sp.Pow) and n.exp.is_even or isinstance(n, sp.Abs)
+               for p in line.parts for n in sp.preorder_traversal(p))
+
+
+def _can_add_answers(line: Line) -> bool:
+    """Steps that can legally add fake answers: squaring away a root/abs, or clearing an x-denominator."""
+    for p in line.parts:
+        for n in sp.preorder_traversal(p):
+            if isinstance(n, sp.Abs):
+                return True
+            if isinstance(n, sp.Pow) and n.free_symbols:
+                if n.exp.is_Rational and not n.exp.is_integer:  # sqrt, cube root...
+                    return True
+                if n.exp.is_negative:  # x in a denominator
+                    return True
+    return False
 
 
 # ---------------------------------------------------------------- hints
@@ -387,6 +512,17 @@ def make_hint(a: Line, b: Line) -> str:
             sa, sb = solution_set(a, sym), solution_set(b, sym)
         except CannotCheck:
             return GENERAL_HINT
+        # Would the student's answers be right if one number had kept its sign?
+        for side_name, side in (("lhs", ea.lhs), ("rhs", ea.rhs)):
+            for t in sp.Add.make_args(sp.expand(side)):
+                if t.is_number and t != 0:
+                    alt = (sp.Eq(ea.lhs - 2 * t, ea.rhs, evaluate=False) if side_name == "lhs"
+                           else sp.Eq(ea.lhs, ea.rhs - 2 * t, evaluate=False))
+                    try:
+                        if same_set(solution_set(Line("", "", "cond", [alt]), sym), sb):
+                            return SIGN_HINT
+                    except CannotCheck:
+                        pass
         if isinstance(sa, sp.FiniteSet) and isinstance(sb, sp.FiniteSet) and len(sa) == 1 == len(sb):
             if next(iter(sb)) == -next(iter(sa)):
                 return SIGN_HINT
@@ -437,7 +573,8 @@ def check_steps(lines: list[str]) -> list[StepResult]:
             current = parse_line(raw)
         except Unreadable as exc:
             add(raw, None, str(exc))
-            ref, prev_unreadable = None, True
+            # Keep comparing later lines to the last line we could read.
+            prev_unreadable = ref is None
             continue
 
         if found_mistake:
@@ -457,8 +594,6 @@ def check_steps(lines: list[str]) -> list[StepResult]:
                     add(raw, True, "Right: this is always true, so every number works.")
                 elif truth:
                     add(raw, True, "Nice: checking your answer is a great habit!" if ref_set is not None else "")
-                    if ref is None:
-                        ref = current
                 else:
                     add(raw, False, ARITHMETIC_HINT)
                     found_mistake = True
@@ -471,38 +606,53 @@ def check_steps(lines: list[str]) -> list[StepResult]:
                 else:
                     add(raw, True)
                 ref, prev_unreadable, found_answers = current, False, sp.S.EmptySet
+                original, squared = None, False
                 if current.kind == "cond" and len(current.symbols) == 1:
-                    original = solution_set(current, main_symbol(current))
+                    try:
+                        original = solution_set(current, main_symbol(current))
+                    except CannotCheck:
+                        original = None
                 continue
 
             # ---- After a squaring step, judge final answers against the ORIGINAL problem.
             if squared and is_answer(current) and original is not None:
                 answers = solution_set(current, main_symbol(current, ref))
-                if answers == original:
+                if same_set(answers, original):
                     add(raw, True, "Correct! You checked for fake answers.")
-                elif answers.is_subset(original) and answers != sp.S.EmptySet:
+                elif subset(answers, original) and answers != sp.S.EmptySet:
                     add(raw, True, "Correct! But there's more than one answer.")
                 else:
-                    add(raw, False, EXTRANEOUS_HINT if original.is_subset(answers) else PLUG_IN_HINT)
+                    add(raw, False, EXTRANEOUS_HINT if subset(original, answers) else PLUG_IN_HINT)
                     found_mistake = True
                 continue
 
             verdict = compare(ref, current)
         except CannotCheck as exc:
             add(raw, None, str(exc))
-            ref, found_answers = current, sp.S.EmptySet
+            if current.kind != "expr":  # side work like "11 - 5" doesn't replace the equation
+                ref, found_answers = current, sp.S.EmptySet
             continue
 
         if verdict == "same":
-            add(raw, True)
+            note = ""
+            if is_answer(current) and original is not None and not squared:
+                got = solution_set(current, main_symbol(current, ref))
+                if original.is_finite_set and subset(got, original) and not same_set(got, original):
+                    note = "Correct for this line, but the first equation has more answers. Did one get lost?"
+            add(raw, True, note)
             ref, found_answers = current, sp.S.EmptySet
         elif verdict == "rounded":
             add(raw, True, "Correct (rounded).")
+        elif verdict == "rounded-partial":
+            add(raw, True, "Correct (rounded). But there's more than one answer. Can you find the others?")
+        elif verdict == "lost-root":
+            add(raw, False, PLUS_MINUS_HINT)
+            found_mistake = True
         elif verdict == "partial":
             # Some (not all) answers. Keep comparing later lines to the full equation.
             sym = main_symbol(ref, current)
             found_answers = sp.Union(found_answers, solution_set(current, sym))
-            if found_answers == solution_set(ref, sym):
+            if same_set(found_answers, solution_set(ref, sym)):
                 add(raw, True, "Correct! That's all the answers.")
             elif is_answer(current):
                 add(raw, True, "Correct! But there's more than one answer. Can you find the others?")

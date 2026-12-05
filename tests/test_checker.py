@@ -239,3 +239,67 @@ def test_round2(name):
     results = check_steps(lines)
     got = [r.ok for r in results]
     assert got == expected, f"{name}: got {got}, hints={[r.hint for r in results]}"
+
+
+# ---------------------------------------------------------------- second review
+ROUND3 = {
+    # 1. exponent equations, different bases
+    "exp 9^x": (["9^x = 27", "x = 3/2"], [OK, OK]),
+    "exp 8^x": (["8^x = 4", "x = 2/3"], [OK, OK]),
+    "exp half base": (["(1/2)^x = 8", "x = -3"], [OK, OK]),
+    "exp rewrite base": (["4^x = 8", "2^(2x) = 2^3", "2x = 3", "x = 3/2"], [OK, OK, OK, OK]),
+    "exp wrong": (["9^x = 27", "x = 3"], [OK, BAD]),
+    # 2. prefixes
+    "solve for x prefix": (["Solve for x: 2x + 5 = 11", "2x = 6", "Final answer: x = 3"], [OK, OK, OK]),
+    "numbered lines": (["1) 2x + 5 = 11", "2) 2x = 6", "3) x = 3"], [OK, OK, OK]),
+    "step labels": (["Step 1: 2x + 5 = 11", "Step 2: 2x = 6", "=> x = 3"], [OK, OK, OK]),
+    "arrow prefix": (["2x = 6", "→ x = 3"], [OK, OK]),
+    # 3. division sign with fractions
+    "divide fractions": (["3/4 ÷ 1/2", "3/2"], [OK, OK]),
+    "divide by fraction": (["3/4x = 6", "x = 6 ÷ 3/4", "x = 8"], [OK, OK, OK]),
+    # 4. mixed numbers
+    "mixed number": (["2x = 5", "x = 2 1/2"], [OK, OK]),
+    "mixed vulgar": (["2x = 9", "x = 4½"], [OK, OK]),
+    "mixed after fraction": (["3x = 7", "x = 7/3", "x = 2 1/3"], [OK, OK, OK]),
+    # 5. fractional exponents
+    "half power": (["x^(1/2) = 3", "x = 9"], [OK, OK]),
+    "two-thirds power": (["16^(1/2)", "4"], [OK, OK]),
+    # 6. lost ±
+    "lost plus minus": (["(x+3)^2 = 16", "x + 3 = 4", "x = 1"], [OK, BAD, SKIP]),
+    "lost factor": (["x^2 - 4 = 0", "x - 2 = 0", "x = 2"], [OK, BAD, SKIP]),
+    "kept plus minus": (["(x+3)^2 = 16", "x + 3 = ±4", "x = 1 or x = -7"], [OK, OK, OK]),
+    # 7. sign error that used to pass as "fake answers"
+    "sign error into square": (["x^2 + 4 = 0", "x^2 = 4"], [OK, BAD]),
+    # 9. never more results than lines
+    "unsolvable first line": (["2^x = x^2", "x = 2"], None),
+    # 10. state after skipped lines
+    "missing equals then continue": (["2x + 3 = 7", "2x", "x = 2"], [OK, SKIP, OK]),
+    "side work then continue": (["2x + 5 = 11", "11 - 5", "2x = 6"], [OK, SKIP, OK]),
+    "comment then wrong answer": (["2x + 5 = 11", "2x = 6 (subtract 5)", "x = 4"], [OK, OK, BAD]),
+    # 11. letters and formulas
+    "capital X": (["2X = 6", "x = 3"], [OK, OK]),
+    "volume formula": (["V = lwh", "h = V/(lw)"], [OK, OK]),
+    "interest formula": (["I = Prt", "r = I/(Pt)"], [OK, OK]),
+    # 12. arithmetic line before the real problem
+    "arithmetic first": (["5 + 3 = 8", "2x + 5 = 11", "x = 3"], [OK, OK, OK]),
+    # 13. pasted non-breaking spaces
+    "nbsp": (["2x + 5 = 11", "2x = 6"], [OK, OK]),
+}
+
+
+@pytest.mark.parametrize("name", list(ROUND3))
+def test_round3(name):
+    lines, expected = ROUND3[name]
+    results = check_steps(lines)
+    assert len(results) == len([l for l in lines if l.strip()]), (name, results)
+    if expected is not None:
+        got = [r.ok for r in results]
+        assert got == expected, f"{name}: got {got}, hints={[r.hint for r in results]}"
+
+
+def test_round3_hints():
+    assert "sign" in check_steps(["2x + 5 = 11", "x = 8"])[1].hint.lower()
+    assert "±" in check_steps(["(x+3)^2 = 16", "x + 3 = 4"])[1].hint
+    r = check_steps(["x^2 = 2", "x = 1.41"])[1]
+    assert r.ok is True and "more than one" in r.hint
+    assert "system" not in check_steps(["2X = 6", "x = 3"])[1].hint.lower()
