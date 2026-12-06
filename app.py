@@ -143,20 +143,17 @@ EXAMPLES = {
 
 if "work" not in st.session_state:
     st.session_state.work = EXAMPLES["Sign mistake"]
-    st.session_state.example = "Sign mistake"
 
 
 def load_example():
+    """Example pills work like buttons: load the example, then un-select the pill.
+
+    Nothing stays selected, so a pill can never re-load its example over the student's own typing.
+    """
     choice = st.session_state.example
     if choice:
         st.session_state.work = EXAMPLES[choice]
-
-
-def on_edit():
-    """Once the student edits the text, it's no longer the selected example."""
-    choice = st.session_state.get("example")
-    if choice and st.session_state.work != EXAMPLES[choice]:
-        st.session_state.example = None
+    st.session_state.example = None
 
 
 html("""
@@ -177,7 +174,6 @@ with left:
         st.text_area(
             "Your work",
             key="work",
-            on_change=on_edit,
             height=210,
             help="Type 2x for 2 times x, x^2 for x squared, sqrt(x) for a square root, "
                  "and two answers as: x = 2 or x = 3",

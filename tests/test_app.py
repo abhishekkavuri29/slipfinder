@@ -87,14 +87,13 @@ def test_very_long_input():
     assert results_html(at).count('class="step ') == 60
 
 
-def test_deselecting_an_example_keeps_the_text():
+def test_example_pill_does_not_stay_selected():
     at = run()
     at.button_group(key="example").set_value("Inequality")
     at.run()
-    at.button_group(key="example").set_value(None)
-    at.run()
     assert not at.exception
     assert at.text_area(key="work").value.startswith("-2x + 1 < 7")
+    assert at.button_group(key="example").value is None
 
 
 def test_all_sections_present():
@@ -113,14 +112,17 @@ def test_page_html_has_no_markdown_artifacts():
     assert html.count("<div") >= html.count("</div>") - 2  # roughly balanced
 
 
-def test_editing_clears_the_selected_example():
+def test_typing_after_an_example_is_never_overwritten():
+    """Regression: a selected example pill used to re-load itself over the student's typing."""
     at = run()
     at.button_group(key="example").set_value("Inequality")
     at.run()
     at.text_area(key="work").set_value("x + 1 = 3\nx = 2")
     at.run()
+    at.button[0].click()
+    at.run()
     assert not at.exception
-    assert at.button_group(key="example").value is None
+    assert at.text_area(key="work").value == "x + 1 = 3\nx = 2"
     assert "Every step is correct" in results_html(at)
 
 
