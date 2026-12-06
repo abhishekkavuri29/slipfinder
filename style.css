@@ -223,3 +223,90 @@
 .anchor{display:block;position:relative;top:-96px;visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){.sc *,.stButton button{transition:none!important}}
+
+/* =====================================================================
+   MOTION (CSS only: Streamlit pages can't run custom scripts)
+   ===================================================================== */
+
+/* ---- hero entrance: each piece glides up in turn ---- */
+@keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.sc .rise{animation:rise .9s var(--ease-out) both;animation-delay:var(--d,0s)}
+.sc-nav__bar{animation:navdrop .8s var(--ease-out) both}
+@keyframes navdrop{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+
+/* lime highlighter sweeps in under "where it broke" */
+.sc .hl::after{transform-origin:left;animation:sweep .8s var(--ease-out) .9s both}
+@keyframes sweep{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ---- soft aurora glow drifting behind the hero ---- */
+.sc-hero{position:relative;isolation:isolate}
+.aurora{position:absolute;z-index:-1;left:50%;top:40px;width:1300px;height:760px;transform:translateX(-50%);pointer-events:none;filter:blur(70px);opacity:.55}
+.aurora i{position:absolute;display:block;border-radius:50%}
+.aurora i:nth-child(1){width:520px;height:520px;left:4%;top:12%;background:#FFD18A;animation:orbA 18s ease-in-out infinite alternate}
+.aurora i:nth-child(2){width:560px;height:560px;right:2%;top:0;background:#BFD6FF;animation:orbB 22s ease-in-out infinite alternate}
+.aurora i:nth-child(3){width:360px;height:360px;left:38%;top:42%;background:#E7F7A8;opacity:.7;animation:orbC 16s ease-in-out infinite alternate}
+@keyframes orbA{to{transform:translate(120px,60px) scale(1.12)}}
+@keyframes orbB{to{transform:translate(-140px,90px) scale(.92)}}
+@keyframes orbC{to{transform:translate(-90px,-70px) scale(1.2)}}
+
+/* ---- the hero mockup plays a looping mini-demo (9s) ---- */
+.stage--live .swap{display:grid}
+.stage--live .swap>*{grid-area:1/1}
+.step--checking .pill{background:var(--tint);color:var(--ink-3)}
+.step--checking .step__n{background:var(--tint)}
+.stage--live .lv-r1{animation:lv-r1 9s var(--ease-out) 1.2s infinite both}
+.stage--live .lv-pill{animation:lv-pop 9s var(--ease-out) 1.2s infinite both}
+.stage--live .lv-r2{animation:lv-r2 9s var(--ease-out) 1.2s infinite both}
+.stage--live .lv-bad{animation:lv-bad 9s ease 1.2s infinite both,lv-shake 9s linear 1.2s infinite}
+.stage--live .lv-hint{animation:lv-hint 9s var(--ease-out) 1.2s infinite both}
+.stage--live .lv-r3{animation:lv-r3 9s var(--ease-out) 1.2s infinite both}
+@keyframes lv-r1{0%{opacity:0;transform:translateY(14px)}5%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes lv-pop{0%,8%{opacity:0;transform:scale(.5)}12%{opacity:1;transform:scale(1.12)}14%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+@keyframes lv-r2{0%,13%{opacity:0;transform:translateY(14px)}18%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes lv-bad{0%,24%{opacity:0}27%,90%{opacity:1}96%,100%{opacity:0}}
+@keyframes lv-shake{0%,26%{transform:none}27.5%{transform:translateX(-7px)}29%{transform:translateX(7px)}30.5%{transform:translateX(-4px)}32%{transform:translateX(3px)}33.5%,100%{transform:none}}
+@keyframes lv-hint{0%,33%{opacity:0;clip-path:inset(0 0 100% 0 round 14px);transform:translateY(-6px)}39%,90%{opacity:1;clip-path:inset(0 0 0 0 round 14px);transform:none}96%,100%{opacity:0}}
+@keyframes lv-r3{0%,42%{opacity:0;transform:translateY(14px)}47%,90%{opacity:.62;transform:none}96%,100%{opacity:0;transform:none}}
+
+/* floating cards drift gently */
+.stage--live .float--a{animation:bob 6s ease-in-out infinite alternate}
+.stage--live .float--b{animation:bob 7s ease-in-out -2s infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+
+/* ---- results: steps cascade in; a wrong step gives a little shake ---- */
+@keyframes res-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes res-shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.window--flat .steps>*{animation:res-in .5s var(--ease-out) both}
+.window--flat .steps>*:nth-child(2){animation-delay:.07s}
+.window--flat .steps>*:nth-child(3){animation-delay:.14s}
+.window--flat .steps>*:nth-child(4){animation-delay:.21s}
+.window--flat .steps>*:nth-child(5){animation-delay:.28s}
+.window--flat .steps>*:nth-child(n+6){animation-delay:.35s}
+.window--flat .step--bad{animation:res-in .5s var(--ease-out) both,res-shake .5s ease .45s}
+.window--flat .summary{animation:res-in .5s var(--ease-out) .4s both}
+
+/* ---- shine sweeps across the main buttons on hover ---- */
+.sc .btn-candy,.stButton button[kind="primary"]{position:relative;overflow:hidden}
+.sc .btn-candy::after,.stButton button[kind="primary"]::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .7s var(--ease-out);pointer-events:none}
+.sc .btn-candy:hover::after,.stButton button[kind="primary"]:hover::after{left:130%}
+
+/* icon tiles wiggle on hover */
+.tile:hover .icon-tile{animation:wiggle .5s ease}
+@keyframes wiggle{0%,100%{transform:none}30%{transform:rotate(-8deg) scale(1.06)}60%{transform:rotate(6deg) scale(1.06)}}
+
+/* ---- sections fade up as they scroll into view (browsers with scroll timelines) ---- */
+@supports (animation-timeline: view()) {
+  .sc .reveal{animation:reveal linear both;animation-timeline:view();animation-range:entry 0% cover 26%}
+  @keyframes reveal{from{opacity:0;transform:translateY(46px) scale(.98)}to{opacity:1;transform:none}}
+}
+
+/* ---- respect "reduce motion" ---- */
+@media (prefers-reduced-motion: reduce){
+  .sc *,.sc *::before,.sc *::after,.sc-nav__bar,.window--flat *{animation:none!important;transition:none!important}
+}
+
+/* the glow must never cause sideways scrolling */
+[data-testid="stMain"],[data-testid="stAppViewContainer"]{overflow-x:hidden}
+.aurora{width:min(1300px,100vw)}
+@media (max-width:640px){.aurora{height:620px;opacity:.45}.aurora i:nth-child(1),.aurora i:nth-child(2){width:300px;height:300px}}

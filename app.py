@@ -107,26 +107,30 @@ html(f"""
 
 <span class="anchor" id="top"></span>
 <header class="sc-hero">
-  <span class="badge"><span class="badge__tag">GenHacks 2026</span>Free for every student</span>
-  <h1>See the exact step <span class="hl">where it broke</span>.</h1>
-  <p class="lead">Type your math one line at a time. Slipfinder checks every step with real algebra,
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <span class="badge rise" style="--d:.05s"><span class="badge__tag">GenHacks 2026</span>Free for every student</span>
+  <h1 class="rise" style="--d:.15s">See the exact step <span class="hl">where it broke</span>.</h1>
+  <p class="lead rise" style="--d:.3s">Type your math one line at a time. Slipfinder checks every step with real algebra,
   finds the first mistake, and gives you a hint. Never the answer.</p>
-  <div class="cta-row">
+  <div class="cta-row rise" style="--d:.45s">
     <a class="btn btn-candy" href="#try">Check my work {I_ARROW}</a>
     <a class="btn btn-outline" href="#how">See how it works</a>
   </div>
-  <div class="trust"><span>Free</span><span>No account needed</span><span>Never shows the answer</span></div>
+  <div class="trust rise" style="--d:.55s"><span>Free</span><span>No account needed</span><span>Never shows the answer</span></div>
 
-  <div class="stage" aria-hidden="true">
-    <div class="float" style="left:3%;bottom:6%"><div class="float__in"><span class="icon-tile">{I_CHECK}</span>
+  <div class="stage stage--live rise" style="--d:.7s" aria-hidden="true">
+    <div class="float float--a" style="left:3%;bottom:6%"><div class="float__in"><span class="icon-tile">{I_CHECK}</span>
       <div><b>Step 1 is correct</b><small>Same answers as the problem</small></div></div></div>
-    <div class="float" style="right:3%;top:6%"><div class="float__in"><span class="icon-tile">{I_SEARCH}</span>
+    <div class="float float--b" style="right:3%;top:6%"><div class="float__in"><span class="icon-tile">{I_SEARCH}</span>
       <div><b>Checked with SymPy</b><small>Real algebra, no guessing</small></div></div></div>
     {_window('''<div class="steps">
-      <div class="step step--ok"><span class="step__n">1</span><code class="step__math">3(x − 2) = 9</code><span class="pill">''' + I_CHECK + '''Correct</span></div>
-      <div class="step step--bad"><span class="step__n">2</span><code class="step__math">3x − 2 = 9</code><span class="pill">''' + I_X + '''First mistake</span></div>
-      <div class="hint"><span class="hint__icon">''' + I_BULB + '''</span><div><b>Hint</b><p>Check the parentheses. Did you multiply the number outside by EVERY term inside?</p></div></div>
-      <div class="step step--skip"><span class="step__n">3</span><code class="step__math">3x = 11</code><span class="pill">''' + I_PAUSE + '''Not checked</span></div>
+      <div class="step step--ok lv-r1"><span class="step__n">1</span><code class="step__math">3(x − 2) = 9</code><span class="pill lv-pill">''' + I_CHECK + '''Correct</span></div>
+      <div class="swap lv-r2">
+        <div class="step step--checking"><span class="step__n">2</span><code class="step__math">3x − 2 = 9</code><span class="pill">Checking…</span></div>
+        <div class="step step--bad lv-bad"><span class="step__n">2</span><code class="step__math">3x − 2 = 9</code><span class="pill">''' + I_X + '''First mistake</span></div>
+      </div>
+      <div class="hint lv-hint"><span class="hint__icon">''' + I_BULB + '''</span><div><b>Hint</b><p>Check the parentheses. Did you multiply the number outside by EVERY term inside?</p></div></div>
+      <div class="step step--skip lv-r3"><span class="step__n">3</span><code class="step__math">3x = 11</code><span class="pill">''' + I_PAUSE + '''Not checked</span></div>
     </div>''', title="Slipfinder", flat=False)}
   </div>
 </header>
@@ -159,7 +163,7 @@ def load_example():
 html("""
 <span class="anchor" id="try"></span>
 <section class="sc-section">
-  <div class="sc-head">
+  <div class="sc-head reveal">
     <span class="eyebrow"><span class="dot"></span>Try it now</span>
     <h2>Check your own work.</h2>
     <p class="lead">Pick an example or type a problem from your homework. One step per line.</p>
@@ -191,12 +195,12 @@ TILES = [
     (I_SEARCH, "Missing answers", "Stopping at <code>x = 2</code> when a quadratic has two answers."),
     (I_SHIELD, "Fake answers", "Keeping an answer from squaring both sides that doesn't work in the original problem."),
 ]
-tiles = "".join(f'<div class="tile"><span class="icon-tile">{i}</span><div><p class="t-title">{t}</p><p>{d}</p></div></div>'
+tiles = "".join(f'<div class="tile reveal"><span class="icon-tile">{i}</span><div><p class="t-title">{t}</p><p>{d}</p></div></div>'
                 for i, t, d in TILES)
 html(f"""
 <span class="anchor" id="catches"></span>
 <section class="sc-section">
-  <div class="sc-head">
+  <div class="sc-head reveal">
     <span class="eyebrow"><span class="dot"></span>What it catches</span>
     <h2>The mistakes that cost the most points.</h2>
     <p class="lead">Each one gets its own hint, so you learn the rule instead of copying a fix.</p>
@@ -209,29 +213,29 @@ html(f"""
 html(f"""
 <span class="anchor" id="how"></span>
 <section class="sc-section band"><div class="band-pad">
-  <div class="sc-head">
+  <div class="sc-head reveal">
     <span class="eyebrow"><span class="dot"></span>How it works</span>
     <h2>It proves every step. <span class="t-muted">It doesn't guess.</span></h2>
   </div>
   <div class="how">
-    <div class="how__card">
+    <div class="how__card reveal">
       <span class="how__n">01</span><h3>Read</h3>
       <p>Each line becomes real math. <code>2x</code>, <code>x²</code>, <code>±</code>, <code>√</code>, fractions,
       decimals and inequalities all work. What you type is never run as code.</p>
       <div class="how__viz">"2x + 5 = 11"<br>→ Eq(2·x + 5, 11)</div>
     </div>
-    <div class="how__card">
+    <div class="how__card reveal">
       <span class="how__n">02</span><h3>Prove</h3>
       <p>SymPy, a computer-algebra engine, finds every value of x that makes each line true and compares it with the line above.</p>
       <div class="how__viz">2x + 5 = 11 → {{3}}<br>2x = 6 &nbsp;&nbsp;&nbsp;&nbsp; → {{3}} <span class="ok">same ✓</span><br>2x = 16 &nbsp;&nbsp;&nbsp; → {{8}} <span class="bad">changed ✗</span></div>
     </div>
-    <div class="how__card">
+    <div class="how__card reveal">
       <span class="how__n">03</span><h3>Hint</h3>
       <p>When the answers change, Slipfinder works out <em>how</em> the step went wrong and picks a matching hint. It never writes the answer.</p>
       <div class="how__viz">kept +5 when moving it<br>→ "Check your signs."</div>
     </div>
   </div>
-  <div class="callout"><p>Your method, your order. <span>Any valid step passes, even if it's not how the textbook does it.</span></p>
+  <div class="callout reveal"><p>Your method, your order. <span>Any valid step passes, even if it's not how the textbook does it.</span></p>
     <a class="btn btn-candy" href="#try">Try it {I_ARROW}</a></div>
 </div></section>
 """)
@@ -260,11 +264,11 @@ faq = "".join(f"<details><summary>{q}</summary><div>{a}</div></details>" for q, 
 html(f"""
 <span class="anchor" id="faq"></span>
 <section class="sc-section">
-  <div class="sc-head"><span class="eyebrow"><span class="dot"></span>FAQ</span><h2>Questions, answered.</h2></div>
-  <div class="faq">{faq}</div>
+  <div class="sc-head reveal"><span class="eyebrow"><span class="dot"></span>FAQ</span><h2>Questions, answered.</h2></div>
+  <div class="faq reveal">{faq}</div>
 </section>
 
-<section class="final">
+<section class="final reveal">
   {APP_ICON}
   <h2>Stop guessing where it went wrong. <span class="t-muted">Check it step by step.</span></h2>
   <div class="cta-row"><a class="btn btn-candy" href="#try">Check my work {I_ARROW}</a>
