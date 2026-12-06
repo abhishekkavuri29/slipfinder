@@ -102,7 +102,7 @@ def test_all_sections_present():
         assert anchor in html, anchor
     for link in ('href="#try"', 'href="#catches"', 'href="#how"', 'href="#faq"'):
         assert link in html, link
-    assert "github.com/abhishekkavuri29/stepcheck" in html
+    assert "github.com/abhishekkavuri29/slipfinder" in html
 
 
 def test_page_html_has_no_markdown_artifacts():

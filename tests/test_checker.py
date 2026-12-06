@@ -1,4 +1,4 @@
-"""Tests for StepCheck's math checker.
+"""Tests for Slipfinder's math checker.
 
 Run with:  .venv/bin/python -m pytest -q
 Each case lists the student's lines and what each line should be marked:

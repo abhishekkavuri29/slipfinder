@@ -1,4 +1,4 @@
-"""StepCheck's math checker.
+"""Slipfinder's math checker.
 
 Takes a student's work as a list of lines (like "2x + 5 = 11") and finds the
 first line that does not follow from the line before it. Uses SymPy, so the
@@ -48,17 +48,17 @@ GENERAL_HINT = ("This line isn't equal to the one before it. "
                 "Whatever you do to one side, do the same to the other side.")
 UNREADABLE_HINT = "I couldn't read this line. Check how it's written."
 WORDS_HINT = "Type only math on each line (no words)."
-TOO_BIG_HINT = "These numbers are too big for StepCheck to work with."
-TOO_HARD_HINT = "This step is too advanced for StepCheck to check yet."
-SYSTEM_HINT = "StepCheck can only check one equation at a time, so it can't check systems of equations yet."
+TOO_BIG_HINT = "These numbers are too big for Slipfinder to work with."
+TOO_HARD_HINT = "This step is too advanced for Slipfinder to check yet."
+SYSTEM_HINT = "Slipfinder can only check one equation at a time, so it can't check systems of equations yet."
 
 
 class CannotCheck(Exception):
-    """The math is valid but StepCheck can't check it. The message is shown to the student."""
+    """The math is valid but Slipfinder can't check it. The message is shown to the student."""
 
 
 class Unreadable(Exception):
-    """The line isn't math StepCheck understands. The message is shown to the student."""
+    """The line isn't math Slipfinder understands. The message is shown to the student."""
 
 
 @dataclass
@@ -255,7 +255,7 @@ def _parse_condition(piece: str) -> list:
 
 
 def parse_line(raw: str) -> Line:
-    """Turn one typed line into a Line. Raises Unreadable if it isn't math StepCheck understands."""
+    """Turn one typed line into a Line. Raises Unreadable if it isn't math Slipfinder understands."""
     norm = normalize(raw)
     if not norm:
         raise Unreadable(UNREADABLE_HINT)

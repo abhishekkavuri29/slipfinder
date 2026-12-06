@@ -1,4 +1,4 @@
-# ✅ StepCheck
+# ✅ Slipfinder
 
 **Find exactly where your math went wrong, without being given the answer.**
 
@@ -8,15 +8,15 @@ Built for **GenHacks 2026**.
 
 When a student gets a math problem wrong, the answer key only shows the final answer. They can't tell **which step** broke. AI chatbots make it worse: they solve the whole problem, so the student copies instead of learning.
 
-## What StepCheck does
+## What Slipfinder does
 
-Type your work one step per line. StepCheck:
+Type your work one step per line. Slipfinder:
 
 1. ✅ checks **every step** against the one before it
 2. ❌ highlights the **first step that's wrong**
 3. 💡 gives a **hint about the kind of mistake**, but **never the answer**
 
-| Student writes | StepCheck says |
+| Student writes | Slipfinder says |
 |---|---|
 | `2x + 5 = 11` → `2x = 16` | ❌ "Check your signs. When you move a number to the other side, does it become + or −?" |
 | `3(x - 2) = 9` → `3x - 2 = 9` | ❌ "Did you multiply the number outside by EVERY term inside?" |
@@ -27,7 +27,7 @@ Type your work one step per line. StepCheck:
 
 ## How it works
 
-StepCheck doesn't guess. It **proves** each step with real math, using [SymPy](https://www.sympy.org), a computer-algebra library.
+Slipfinder doesn't guess. It **proves** each step with real math, using [SymPy](https://www.sympy.org), a computer-algebra library.
 
 ```
 typed line ─► safe parser ─► SymPy finds every real value of x that makes the line true

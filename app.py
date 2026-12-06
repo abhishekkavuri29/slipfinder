@@ -1,4 +1,4 @@
-"""StepCheck web app: find the first wrong step in your math, without being given the answer."""
+"""Slipfinder web app: find the first wrong step in your math, without being given the answer."""
 
 from html import escape
 from pathlib import Path
@@ -7,9 +7,9 @@ import streamlit as st
 
 from checker import check_steps
 
-st.set_page_config(page_title="StepCheck · Find where your math went wrong", page_icon="✅", layout="wide")
+st.set_page_config(page_title="Slipfinder · Find where your math went wrong", page_icon="✅", layout="wide")
 
-REPO_URL = "https://github.com/abhishekkavuri29/stepcheck"
+REPO_URL = "https://github.com/abhishekkavuri29/slipfinder"
 CSS = (Path(__file__).parent / "style.css").read_text()
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
@@ -97,7 +97,7 @@ def _window(body: str, title: str = "Your steps", flat: bool = True) -> str:
 html(f"""
 <nav class="sc-nav" aria-label="Main">
   <div class="sc-nav__bar">
-    <a class="sc-nav__brand" href="#top">{APP_ICON}StepCheck</a>
+    <a class="sc-nav__brand" href="#top">{APP_ICON}Slipfinder</a>
     <div class="sc-nav__links">
       <a href="#try">Try it</a><a href="#catches">What it catches</a><a href="#how">How it works</a><a href="#faq">FAQ</a>
     </div>
@@ -109,7 +109,7 @@ html(f"""
 <header class="sc-hero">
   <span class="badge"><span class="badge__tag">GenHacks 2026</span>Free for every student</span>
   <h1>See the exact step <span class="hl">where it broke</span>.</h1>
-  <p class="lead">Type your math one line at a time. StepCheck checks every step with real algebra,
+  <p class="lead">Type your math one line at a time. Slipfinder checks every step with real algebra,
   finds the first mistake, and gives you a hint. Never the answer.</p>
   <div class="cta-row">
     <a class="btn btn-candy" href="#try">Check my work {I_ARROW}</a>
@@ -127,7 +127,7 @@ html(f"""
       <div class="step step--bad"><span class="step__n">2</span><code class="step__math">3x − 2 = 9</code><span class="pill">''' + I_X + '''First mistake</span></div>
       <div class="hint"><span class="hint__icon">''' + I_BULB + '''</span><div><b>Hint</b><p>Check the parentheses. Did you multiply the number outside by EVERY term inside?</p></div></div>
       <div class="step step--skip"><span class="step__n">3</span><code class="step__math">3x = 11</code><span class="pill">''' + I_PAUSE + '''Not checked</span></div>
-    </div>''', title="StepCheck", flat=False)}
+    </div>''', title="Slipfinder", flat=False)}
   </div>
 </header>
 """)
@@ -227,7 +227,7 @@ html(f"""
     </div>
     <div class="how__card">
       <span class="how__n">03</span><h3>Hint</h3>
-      <p>When the answers change, StepCheck works out <em>how</em> the step went wrong and picks a matching hint. It never writes the answer.</p>
+      <p>When the answers change, Slipfinder works out <em>how</em> the step went wrong and picks a matching hint. It never writes the answer.</p>
       <div class="how__viz">kept +5 when moving it<br>→ "Check your signs."</div>
     </div>
   </div>
@@ -238,7 +238,7 @@ html(f"""
 
 # ------------------------------------------------------------------ FAQ
 FAQ = [
-    ("Does StepCheck give me the answer?",
+    ("Does Slipfinder give me the answer?",
      "No. It tells you <b>which</b> step is wrong and <b>what kind</b> of mistake it is. Fixing it is up to you. That's how you learn it."),
     ("What math can it check?",
      "Algebra 1 and 2: linear equations, inequalities (including <code>-3 &lt; x &lt; 5</code>), quadratics, absolute value, "
@@ -249,11 +249,11 @@ FAQ = [
      "<tr><td>at most / at least</td><td><code>&lt;=</code> / <code>&gt;=</code></td></tr><tr><td>two answers</td><td><code>x = 2 or x = 3</code>, <code>x = ±3</code></td></tr>"
      "<tr><td>no answer / every number</td><td><code>no solution</code> / <code>all real numbers</code></td></tr></table>"),
     ("How is this different from asking a chatbot?",
-     "A chatbot writes out its own solution, and it can be confidently wrong. StepCheck checks <b>your</b> steps with a math engine, "
+     "A chatbot writes out its own solution, and it can be confidently wrong. Slipfinder checks <b>your</b> steps with a math engine, "
      "so a ✓ means the step really keeps the same answers."),
     ("Is my work saved?",
-     "No. There's no account, and StepCheck doesn't store what you type."),
-    ("What's next for StepCheck?",
+     "No. There's no account, and Slipfinder doesn't store what you type."),
+    ("What's next for Slipfinder?",
      "Photo upload so you can snap your handwritten homework, a “try a similar problem” button, and a view for teachers."),
 ]
 faq = "".join(f"<details><summary>{q}</summary><div>{a}</div></details>" for q, a in FAQ)
@@ -272,7 +272,7 @@ html(f"""
 </section>
 
 <footer class="sc-footer">
-  <span class="brand">{APP_ICON}StepCheck</span>
+  <span class="brand">{APP_ICON}Slipfinder</span>
   <span>Made for GenHacks 2026 · Built with Python, Streamlit and SymPy</span>
   <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a>
 </footer>
