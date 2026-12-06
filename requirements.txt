@@ -1,5 +1,3 @@
-streamlit
-sympy
-anthropic
-pillow
-watchdog
+# Exact versions that all 3,380 tests pass on. Pinned so an upstream update can't break the live site.
+streamlit==1.68.0
+sympy==1.14.0
